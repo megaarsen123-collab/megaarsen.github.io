@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Крестики-нолики</title>
+<style>
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+  }
+  h1 { font-size: 2em; margin-bottom: 10px; }
+  #status { font-size: 1.2em; margin-bottom: 15px; min-height: 1.5em; }
+  #board {
+    display: grid;
+    grid-template-columns: repeat(3, 90px);
+    grid-gap: 8px;
+  }
+  .cell {
+    width: 90px;
+    height: 90px;
+    background: #0f3460;
+    border-radius: 10px;
+    font-size: 2.5em;
+    font-weight: bold;
+    color: #e94560;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s;
+    user-select: none;
+  }
+  .cell:hover { background: #1a4a7a; }
+  .cell.o { color: #4fc3f7; }
+  .cell.win { background: #2e7d32; }
+  button {
+    margin-top: 20px;
+    padding: 10px 25px;
+    font-size: 1em;
+    border: none;
+    border-radius: 8px;
+    background: #e94560;
+    color: #fff;
+    cursor: pointer;
+  }
+  button:hover { background: #c73450; }
+  .score { margin-top: 15px; font-size: 1em; opacity: 0.8; }
+</style>
+</head>
+<body>
+  <h1>⭕ Крестики-нолики ❌</h1>
+  <div id="status">Твой ход!</div>
+  <div id="board"></div>
+  <button onclick="resetGame()">Играть заново</button>
+  <div class="score">Счёт — Ты: <span id="scoreX">0</span> | Комп: <span id="scoreO">0</span> | Ничьи: <span id="scoreD">0</span></div>
+
+<script>
+const LINES = [
+  [0,1,2],[3,4,5],[6,7,8], // строки
+  [0,3,6],[1,4,7],[2,5,8], // столбцы
+  [0,4,8],[2,4,6]          // диагонали
+];
+let board = Array(9).fill(''),
+    over = false,
+    scores = { X: 0, O: 0, D: 0 };
+
+const boardEl = document.getElementById('board');
+
+for (let i = 0; i < 9; i++) {
+  const cell = document.createElement('div');
+  cell.className = 'cell';
+  cell.addEventListener('click', () => move(i));
+  boardEl.appendChild(cell);
+}
+
+function move(i) {
+  if (over || board[i]) return;
+  board[i] = 'X';
+  draw();
+  if (checkEnd('X')) return;
+  setStatus('Компьютер думает...');
+  setTimeout(computerMove, 400); // небольшая пауза для эффекта
+}
+
+function computerMove() {
+  // Сначала пытаемся выиграть, потом блокируем игрока, иначе случайно
+  let cell = findBest('O') ?? findBest('X') ?? randomCell();
+  board[cell] = 'O';
+  draw();
+  checkEnd('O');
+}
+
+function findBest(who) {
+  for (const [a, b, c] of LINES) {
+    const vals = [board[a], board[b], board[c]];
+    if (vals.filter(v => v === who).length === 2 && vals.includes('')) {
+      return [a, b, c][vals.indexOf('')];
+    }
+  }
+  return null;
+}
+
+function randomCell() {
+  const empty = board.map((v, i) => v ? null : i).filter(v => v !== null);
+  return empty[Math.floor(Math.random() * empty.length)];
+}
+
+function winner() {
+  for (const [a, b, c] of LINES) {
+    if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+      return { player: board[a], line: [a, b, c] };
+    }
+  }
+  return null;
+}
+
+function checkEnd(player) {
+  const w = winner();
+  if (w) {
+    w.line.forEach(i => boardEl.children[i].classList.add('win'));
+    scores[w.player]++;
+    setStatus(w.player === 'X' ? 'Ты победил! 🎉' : 'Компьютер победил 😔');
+  } else if (board.every(v => v)) {
+    scores.D++;
+    setStatus('Ничья! 🤝');
+  } else return false;
+  over = true;
+  updateScore();
+  return true;
+}
+
+function draw() {
+  for (let i = 0; i < 9; i++) {
+    boardEl.children[i].textContent = board[i];
+    boardEl.children[i].classList.toggle('o', board[i] === 'O');
+  }
+}
+
+function setStatus(text) { document.getElementById('status').textContent = text; }
+
+function updateScore() {
+  document.getElementById('scoreX').textContent = scores.X;
+  document.getElementById('scoreO').textContent = scores.O;
+  document.getElementById('scoreD').textContent = scores.D;
+}
+
+function resetGame() {
+  board = Array(9).fill('');
+  over = false;
+  for (const cell of boardEl.children) {
+    cell.textContent = '';
+    cell.className = 'cell';
+  }
+  setStatus('Твой ход!');
+}
+</script>
+</body>
+</html>
